@@ -51,7 +51,7 @@ def main() -> None:
 main()
 ```
 
-A failed statement is not necessarily without effect. See [Limitations](limitations.md#errors-do-not-undo-changes).
+A failed statement changes nothing, and a failed `query` returns no rows. There are no transactions across statements.
 
 ## Values from your program
 

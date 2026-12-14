@@ -2,7 +2,9 @@
 
 In-memory relational storage with a small SQL subset for Tigr programs: CREATE TABLE, INSERT (with upsert through `ON CONFLICT`), SELECT (one join, WHERE, ORDER BY, LIMIT, `COUNT(*)`), UPDATE and DELETE. It does not use SQLite, and data lives only in process memory.
 
-It is not a drop-in SQL database: several constraints are not enforced and some invalid statements still change data. Read [Limitations](minidb/docs/limitations.md) before using it.
+It is not a drop-in SQL database: several constraints are not enforced. Read [Limitations](minidb/docs/limitations.md) before using it.
+
+**The `v0.1.2` release can delete or add rows from a statement it should reject.** The fix is on `main` and is not released yet; see [Released version](minidb/docs/limitations.md#released-version).
 
 ## Install
 

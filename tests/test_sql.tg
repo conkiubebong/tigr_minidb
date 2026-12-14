@@ -1,0 +1,228 @@
+from minidb import connect, execute, query, get_last_error, set_last_error
+
+# SQL statement tests. A failing check prints FAIL; main() then raises, so
+# the process exits non-zero.
+
+FAILS: list[int] = [0]
+CHECKS: list[int] = [0]
+
+def check(label: str, got: str, want: str) -> None:
+    CHECKS[0] = CHECKS[0] + 1
+    if got != want:
+        FAILS[0] = FAILS[0] + 1
+        print("FAIL " + label + ": got [" + got + "] want [" + want + "]")
+
+def rows(db: int, sql: str) -> str:
+    set_last_error("")
+    out: list[str] = query(db, sql)
+    return ";".join(out)
+
+def dump(db: int) -> str:
+    out: list[str] = query(db, "SELECT * FROM t ORDER BY id")
+    return ";".join(out)
+
+def ok(db: int, sql: str) -> None:
+    set_last_error("")
+    execute(db, sql)
+    check("ok " + sql, get_last_error(), "")
+
+# The statement must set an error and leave table t as it was.
+def bad(db: int, sql: str) -> None:
+    before: str = dump(db)
+    set_last_error("")
+    execute(db, sql)
+    if get_last_error() == "":
+        check("error expected: " + sql, "no error", "an error")
+    else:
+        CHECKS[0] = CHECKS[0] + 1
+    check("unchanged after " + sql, dump(db), before)
+
+# A SELECT that must set an error and return no rows.
+def bad_query(db: int, sql: str) -> None:
+    check("no rows from " + sql, rows(db, sql), "")
+    if get_last_error() == "":
+        check("error expected: " + sql, "no error", "an error")
+
+def fresh(name: str) -> int:
+    db: int = connect(name)
+    ok(db, "CREATE TABLE t (id INTEGER PRIMARY KEY, email TEXT UNIQUE, name TEXT NOT NULL, a INTEGER DEFAULT 0)")
+    ok(db, "INSERT INTO t (id, email, name, a) VALUES (1, 'x@x', 'one', 5)")
+    ok(db, "INSERT INTO t (id, email, name, a) VALUES (2, 'y@x', 'two', 7)")
+    return db
+
+START: str = "1|x@x|one|5;2|y@x|two|7"
+
+def test_trailing_text() -> None:
+    db: int = fresh("trailing")
+    bad(db, "DELETE FROM t WHER id = 1")
+    bad(db, "DELETE FROM t WHERE id = 1 garbage")
+    bad(db, "DELETE FROM t WHERE (id = 1")
+    bad(db, "DELETE FROM t WHERE id = 1)")
+    bad(db, "DELETE FROM t WHERE id 1")
+    bad(db, "DELETE FROM t WHERE id = 1 AND")
+    bad(db, "DELETE FROM t WHERE")
+    bad(db, "DELETE t")
+    bad(db, "DELETE FROM t -- WHERE id = 1")
+    bad(db, "DELETE FROM t; DELETE FROM t")
+    bad(db, "DELETE FROM t;;")
+    bad(db, "UPDATE t SET a = 1 WHER id = 1")
+    bad(db, "UPDATE t SET a = 1 WHERE id = 1 LIMIT 1")
+    bad(db, "UPDATE t SET a = 1 WHERE (id = 1")
+    bad(db, "INSERT INTO t (name) VALUES ('z') garbage")
+    bad(db, "INSERT INTO t (name) VALUES ('z') ON CONFLICT(id) DO NOTHING garbage")
+    bad(db, "INSERT INTO t (name) VALUES ('z'), ('w')")
+    bad_query(db, "SELECT * FROM t WHER id = 1 x")
+    bad_query(db, "SELECT COUNT(*) FROM t WHER id = 1")
+    bad_query(db, "SELECT name AS n FROM t")
+    bad_query(db, "SELECT name FROM t LIMIT")
+    bad_query(db, "SELECT name FROM t LIMIT abc")
+    bad_query(db, "PRAGMA foreign_keys = ON junk")
+    bad(db, "BEGIN junk")
+    bad(db, "COMMIT junk")
+    bad(db, "ROLLBACK TO here")
+    check("data", dump(db), START)
+
+def test_semicolon() -> None:
+    db: int = fresh("semi")
+    ok(db, "INSERT INTO t (id, name) VALUES (3, 'c');")
+    ok(db, "UPDATE t SET a = 9 WHERE id = 3;")
+    check("select", rows(db, "SELECT name, a FROM t WHERE id = 3;"), "c|9")
+    check("select err", get_last_error(), "")
+    check("count", rows(db, "SELECT COUNT(*) FROM t;"), "3")
+    check("order limit", rows(db, "SELECT id FROM t ORDER BY id DESC LIMIT 1;"), "3")
+    ok(db, "DELETE FROM t WHERE id = 3;")
+    ok(db, "BEGIN;")
+    ok(db, "BEGIN IMMEDIATE TRANSACTION;")
+    ok(db, "COMMIT TRANSACTION;")
+    ok(db, "ROLLBACK;")
+    ok(db, "PRAGMA foreign_keys = ON;")
+    ok(db, "PRAGMA journal_mode(WAL)")
+    check("pragma", rows(db, "PRAGMA user_version"), "0")
+    check("data", dump(db), START)
+
+def test_create_table() -> None:
+    db: int = fresh("create")
+    set_last_error("")
+    execute(db, "CREATE TABLE u (id INTEGER) garbage")
+    check("trailing create fails", str(get_last_error() != ""), str(True))
+    execute(db, "CREATE TABLE v (id INTEGER, PRIMARY KEY (nope))")
+    execute(db, "CREATE TABLE w (id INTEGER,)")
+    execute(db, "CREATE TABLE x (id INTEGER CHECK (id > 0")
+    ok(db, "CREATE TABLE u (id INTEGER)")
+    ok(db, "CREATE TABLE v (id INTEGER)")
+    ok(db, "CREATE TABLE w (id INTEGER)")
+    ok(db, "CREATE TABLE x (id INTEGER);")
+    ok(db, "CREATE TABLE IF NOT EXISTS x (id INTEGER)")
+    set_last_error("")
+    execute(db, "CREATE TABLE IF NOT EXISTS x (id INTEGER) garbage")
+    check("trailing if-not-exists", str(get_last_error() != ""), str(True))
+
+def test_insert_errors() -> None:
+    db: int = fresh("insert")
+    bad(db, "INSERT INTO t VALUES (3, 'z@x', 'z', 1)")
+    bad(db, "INSERT INTO t (name, a) VALUES ('z', 1.5)")
+    bad(db, "INSERT INTO t (name, a) VALUES ('z', abc)")
+    bad(db, "INSERT INTO t (name, a) VALUES ('z', -)")
+    bad(db, "INSERT INTO t (name, a) VALUES ('z', 1")
+    bad(db, "INSERT INTO t (name, nope) VALUES ('z', 1)")
+    bad(db, "INSERT INTO t (name) VALUES ('z') ON CONFLICT(nope) DO NOTHING")
+    bad(db, "INSERT INTO t (name) VALUES ('z') ON CONFLICT(id) DO UPDATE SET nope = 1")
+    bad(db, "INSERT INTO t (name) VALUES ('z') ON CONFLICT(id) DO UPDATE SET a = excluded.nope")
+
+def test_value_count() -> None:
+    db: int = fresh("count")
+    bad(db, "INSERT INTO t (name, a) VALUES ('z', 1, 2)")
+    bad(db, "INSERT INTO t (name, a) VALUES ('z')")
+
+def test_not_null() -> None:
+    db: int = fresh("notnull")
+    bad(db, "INSERT INTO t (email) VALUES ('z@x')")
+    bad(db, "INSERT INTO t (name) VALUES (NULL)")
+    bad(db, "UPDATE t SET name = NULL")
+    bad(db, "UPDATE t SET a = 1, name = NULL WHERE id = 1")
+    bad(db, "INSERT INTO t (id, name) VALUES (1, 'n') ON CONFLICT(id) DO UPDATE SET name = NULL")
+    ok(db, "UPDATE t SET email = NULL WHERE id = 1")
+    check("nullable", dump(db), "1||one|5;2|y@x|two|7")
+
+def test_unique_update() -> None:
+    db: int = fresh("unique")
+    bad(db, "UPDATE t SET email = 'y@x' WHERE id = 1")
+    bad(db, "UPDATE t SET email = 'same'")
+    bad(db, "UPDATE t SET id = 2 WHERE id = 1")
+    bad(db, "INSERT INTO t (id, name) VALUES (1, 'n') ON CONFLICT(id) DO UPDATE SET email = 'y@x'")
+    bad(db, "INSERT INTO t (id, name) VALUES (1, 'n') ON CONFLICT(id) DO UPDATE SET id = 2")
+    # conflict target does not match, another unique column does
+    bad(db, "INSERT INTO t (id, email, name) VALUES (3, 'x@x', 'n') ON CONFLICT(id) DO NOTHING")
+    ok(db, "UPDATE t SET email = 'x@x' WHERE id = 1")
+    ok(db, "UPDATE t SET id = id + 1")
+    check("shifted", dump(db), "2|x@x|one|5;3|y@x|two|7")
+    ok(db, "UPDATE t SET email = NULL")
+    check("nulls repeat", dump(db), "2||one|5;3||two|7")
+    # a NULL conflict value conflicts with nothing, not with ''
+    ok(db, "UPDATE t SET email = '' WHERE id = 2")
+    ok(db, "INSERT INTO t (id, email, name) VALUES (4, NULL, 'n') ON CONFLICT(email) DO UPDATE SET name = 'hit'")
+    check("null target", dump(db), "2||one|5;3||two|7;4||n|0")
+
+def test_upsert_expr() -> None:
+    db: int = fresh("upsert")
+    ok(db, "INSERT INTO t (id, name, a) VALUES (1, 'n', 100) ON CONFLICT(id) DO UPDATE SET a = a + 1")
+    check("a = a + 1", rows(db, "SELECT a FROM t WHERE id = 1"), "6")
+    ok(db, "INSERT INTO t (id, name, a) VALUES (1, 'n', 100) ON CONFLICT(id) DO UPDATE SET a = excluded.a, name = excluded.name")
+    check("excluded", rows(db, "SELECT name, a FROM t WHERE id = 1"), "n|100")
+    ok(db, "INSERT INTO t (id, name, a) VALUES (1, 'n', 3) ON CONFLICT(id) DO UPDATE SET a = excluded.a * 2")
+    check("excluded * 2", rows(db, "SELECT a FROM t WHERE id = 1"), "6")
+    bad(db, "INSERT INTO t (id, name) VALUES (1, 'n') ON CONFLICT(id) DO UPDATE SET name = name")
+    bad(db, "INSERT INTO t (id, name) VALUES (1, 'n') ON CONFLICT(id) DO UPDATE SET a = nope + 1")
+    bad(db, "UPDATE t SET a = a / 0")
+    bad(db, "UPDATE t SET a = a + b")
+    bad(db, "UPDATE t SET nope = 1")
+    bad(db, "UPDATE t SET a = excluded.a")
+
+def test_unknown_where() -> None:
+    db: int = fresh("unknown")
+    bad(db, "DELETE FROM t WHERE nope IS NULL")
+    bad(db, "DELETE FROM t WHERE u.id IS NULL")
+    bad(db, "UPDATE t SET a = 1 WHERE nope IS NULL")
+    bad_query(db, "SELECT * FROM t WHERE nope IS NULL")
+    ok(db, "UPDATE t SET a = 1 WHERE t.id = 1")
+    check("table.column", rows(db, "SELECT COUNT(*) FROM t WHERE t.a = 1"), "1")
+    ok(db, "DELETE FROM t WHERE t.id = 1")
+    check("deleted one", dump(db), "2|y@x|two|7")
+
+def test_left_join() -> None:
+    db: int = connect("join")
+    ok(db, "CREATE TABLE team (id INTEGER PRIMARY KEY, name TEXT)")
+    ok(db, "CREATE TABLE m (id INTEGER PRIMARY KEY, team_id INTEGER, boss INTEGER)")
+    ok(db, "INSERT INTO team (id, name) VALUES (10, 'red')")
+    ok(db, "INSERT INTO m (id, team_id) VALUES (1, 10)")
+    ok(db, "INSERT INTO m (id, boss) VALUES (2, 1)")
+    ok(db, "INSERT INTO m (id, team_id, boss) VALUES (3, 99, 1)")
+    check("left", rows(db, "SELECT m.id, t.name FROM m LEFT JOIN team t ON m.team_id = t.id ORDER BY m.id"), "1|red;2|;3|")
+    check("left outer", rows(db, "SELECT m.id, t.name FROM m LEFT OUTER JOIN team t ON m.team_id = t.id ORDER BY m.id;"), "1|red;2|;3|")
+    check("inner", rows(db, "SELECT m.id, t.name FROM m JOIN team t ON m.team_id = t.id"), "1|red")
+    check("anti", rows(db, "SELECT m.id FROM m LEFT JOIN team t ON m.team_id = t.id WHERE t.id IS NULL ORDER BY m.id"), "2;3")
+    check("where right", rows(db, "SELECT m.id FROM m LEFT JOIN team t ON m.team_id = t.id WHERE t.name = 'red'"), "1")
+    check("order right", rows(db, "SELECT m.id FROM m LEFT JOIN team t ON m.team_id = t.id ORDER BY t.name DESC, m.id LIMIT 1"), "1")
+    check("star", rows(db, "SELECT * FROM m LEFT JOIN team t ON m.team_id = t.id WHERE m.id = 2"), "2||1||")
+    check("self", rows(db, "SELECT e.id, b.id FROM m e LEFT JOIN m b ON e.boss = b.id ORDER BY e.id"), "1|;2|1;3|1")
+    bad_query(db, "SELECT m.id FROM m LEFT JOIN team t ON m.nope = t.id")
+    bad_query(db, "SELECT m.id FROM m RIGHT JOIN team t ON m.team_id = t.id")
+    bad_query(db, "SELECT m.id FROM m FULL OUTER JOIN team t ON m.team_id = t.id")
+
+def main() -> None:
+    test_trailing_text()
+    test_semicolon()
+    test_create_table()
+    test_insert_errors()
+    test_not_null()
+    test_unique_update()
+    test_upsert_expr()
+    test_unknown_where()
+    test_left_join()
+    # last: the unfixed code stops the program here
+    test_value_count()
+    print(str(CHECKS[0]) + " checks, " + str(FAILS[0]) + " failed")
+    if FAILS[0] > 0:
+        raise ValueError("SQL tests failed")
+
+main()

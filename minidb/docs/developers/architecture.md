@@ -1,6 +1,6 @@
 # Architecture
 
-The whole engine is [`minidb/__init__.tg`](../../__init__.tg): a tokenizer, a parser that runs each statement as it reads it, and one global store.
+The whole engine is [`minidb/__init__.tg`](../../__init__.tg): a tokenizer, a parser and executor, and one global store. Each statement is parsed to its end (`finish_statement`) before it changes data; `UPDATE` writes the new rows, checks constraints and restores the old rows if one fails.
 
 ## Storage
 
@@ -34,12 +34,13 @@ main()
 
 The other names in the source are internal and can change. [MODULE_MAP.md](../../MODULE_MAP.md) lists them.
 
-## Running the test
+## Running the tests
 
 From the repository root, with `tigr-bytesutil` checked out next to it:
 
 ```
 daomai run --path . --path ../tigr-bytesutil tests/test_enc_import.tg
+daomai run --path . --path ../tigr-bytesutil tests/test_sql.tg
 ```
 
-The test covers the row helpers and the error message. It does not cover the SQL statements.
+The first test covers the row helpers and the error message. The second covers the SQL statements and exits non-zero if a check fails.
