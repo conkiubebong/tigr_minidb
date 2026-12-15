@@ -1,7 +1,7 @@
 {
   "name": "tigr_minidb",
   "description": "In-memory relational storage with a scoped SQL subset.",
-  "latest": "v0.1.2",
+  "latest": "v0.2.0",
   "versions": {
     "v0.1.2": {
       "dependencies": {
@@ -10,13 +10,20 @@
       "date": "2026-12-11",
       "url": "https://github.com/conkiubebong/tigr-minidb/releases/download/v0.1.2/tigr-minidb-v0.1.2.zip",
       "sha256": "cde5b69ae032a21348c0fbd99af0a62210a2604125c6d8a207fa481942fd37a6"
+    },
+    "v0.2.0": {
+      "url": "https://github.com/conkiubebong/tigr_minidb/releases/download/v0.2.0/tigr_minidb-v0.2.0.zip",
+      "sha256": "1185568f3d1af778d9884863a872e713349e8ffa64d6522e971b1f3cbca2e41e",
+      "date": "2026-12-15",
+      "dependencies": {
+        "tigr_bytesutil": "v0.2.0"
+      }
     }
   },
   "imports": [
     "minidb"
   ],
   "verified_targets": [
-    "windows-x64",
-    "linux-x64"
+    "windows-x64"
   ]
 }
