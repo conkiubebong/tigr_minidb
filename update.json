@@ -1,6 +1,10 @@
 {
   "name": "tigr_minidb",
   "description": "In-memory relational storage with a scoped SQL subset.",
+  "summary": "In-memory relational store with a small SQL subset (CREATE, INSERT/upsert, SELECT with one join, UPDATE, DELETE); not all constraints are enforced.",
+  "domain": "database",
+  "use_when": "Use it for small in-memory tables queried with simple SQL; use tigr_sqlite for a real, persistent SQL database.",
+  "keywords": ["in-memory", "sql", "relational", "table", "upsert", "join", "embedded database"],
   "latest": "v0.2.0",
   "versions": {
     "v0.1.2": {

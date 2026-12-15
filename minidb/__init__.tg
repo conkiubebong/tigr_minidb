@@ -1,4 +1,4 @@
-# tigr-minidb: a pure-Tigr, scoped relational storage engine.
+# tigr_minidb: a pure-Tigr, scoped relational storage engine.
 #
 # Built for the zero-Rust porting initiative to replace `database.*` (today
 # backed by `rusqlite`, see tigr_sema/src/call.rs::call_database) as the
@@ -55,15 +55,15 @@
 
 # CONSOLIDATION (2026-12-02 cross-repo duplication audit): hexval and
 # byte_to_hex here were byte-for-byte identical to independent copies in
-# tigr-deflate (hexval/byte_to_hex, there using string slicing like this
+# tigr_deflate (hexval/byte_to_hex, there using string slicing like this
 # file rather than bracket indexing). hex_encode/hex_decode LOOK like
-# tigr-binformat's str_to_hex/hex_to_str but are NOT the same algorithm -
+# tigr_binformat's str_to_hex/hex_to_str but are NOT the same algorithm -
 # this file's version assumes one byte per codepoint (truncating, wrong
 # for any codepoint above 0xFF), which this file's own original header
 # comment already documented as a known, accepted limitation for this
 # ASCII-ish router config data. Rather than keep that shortcut as "the"
 # shared str<->hex codec, this now imports the canonical, genuinely
-# UTF-8-correct version from `tigr-bytesutil/strbytes.tg` (resolved through
+# UTF-8-correct version from `tigr_bytesutil/strbytes.tg` (resolved through
 # TIGR_PATH; the same-directory copies were deleted 2026-12-02) - which is behavior-IDENTICAL
 # to the old naive version for every value this store actually handles
 # (ASCII/Latin-ish router config strings), so this is a strict
