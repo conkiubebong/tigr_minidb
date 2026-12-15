@@ -4,8 +4,16 @@
   "summary": "In-memory relational store with a small SQL subset (CREATE, INSERT/upsert, SELECT with one join, UPDATE, DELETE); not all constraints are enforced.",
   "domain": "database",
   "use_when": "Use it for small in-memory tables queried with simple SQL; use tigr_sqlite for a real, persistent SQL database.",
-  "keywords": ["in-memory", "sql", "relational", "table", "upsert", "join", "embedded database"],
-  "latest": "v0.2.0",
+  "keywords": [
+    "in-memory",
+    "sql",
+    "relational",
+    "table",
+    "upsert",
+    "join",
+    "embedded database"
+  ],
+  "latest": "v0.2.1",
   "versions": {
     "v0.1.2": {
       "dependencies": {
@@ -21,6 +29,14 @@
       "date": "2026-12-15",
       "dependencies": {
         "tigr_bytesutil": "v0.2.0"
+      }
+    },
+    "v0.2.1": {
+      "url": "https://github.com/conkiubebong/tigr_minidb/releases/download/v0.2.1/tigr_minidb-v0.2.1.zip",
+      "sha256": "5f78d87cc635159b75fae2793246dd62c8d65aaa01425c1e1ebe4731715368dd",
+      "date": "2026-12-15",
+      "dependencies": {
+        "tigr_bytesutil": "v0.2.1"
       }
     }
   },
