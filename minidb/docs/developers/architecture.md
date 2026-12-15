@@ -4,7 +4,7 @@ The whole engine is [`minidb/__init__.tg`](../../__init__.tg): a tokenizer, a pa
 
 ## Storage
 
-Tables, columns, rows and handles are kept in parallel lists. A row is one string of encoded fields joined by `,`. Each field is either `~` (NULL) or the hex form of the value's UTF-8 bytes, so user text cannot collide with the separator. The conversion comes from `tigr-bytesutil`.
+Tables, columns, rows and handles are kept in parallel lists. A row is one string of encoded fields joined by `,`. Each field is either `~` (NULL) or the hex form of the value's UTF-8 bytes, so user text cannot collide with the separator. The conversion comes from `tigr_bytesutil`.
 
 ## Row helpers
 
@@ -36,11 +36,11 @@ The other names in the source are internal and can change. [MODULE_MAP.md](../..
 
 ## Running the tests
 
-From the repository root, with `tigr-bytesutil` checked out next to it:
+From the repository root, with `tigr_bytesutil` checked out next to it:
 
 ```
-daomai run --path . --path ../tigr-bytesutil tests/test_enc_import.tg
-daomai run --path . --path ../tigr-bytesutil tests/test_sql.tg
+daomai run --path . --path ../tigr_bytesutil tests/test_enc_import.tg
+daomai run --path . --path ../tigr_bytesutil tests/test_sql.tg
 ```
 
 The first test covers the row helpers and the error message. The second covers the SQL statements and exits non-zero if a check fails.

@@ -1,5 +1,5 @@
 {
-  "name": "tigr-minidb",
+  "name": "tigr_minidb",
   "description": "In-memory relational storage with a scoped SQL subset.",
   "latest": "v0.1.2",
   "versions": {

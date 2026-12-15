@@ -1,4 +1,4 @@
-# tigr-minidb
+# tigr_minidb
 
 In-memory relational storage with a small SQL subset for Tigr programs: CREATE TABLE, INSERT (with upsert through `ON CONFLICT`), SELECT (one join, WHERE, ORDER BY, LIMIT, `COUNT(*)`), UPDATE and DELETE. It does not use SQLite, and data lives only in process memory.
 
@@ -9,7 +9,7 @@ It is not a drop-in SQL database: several constraints are not enforced. Read [Li
 ## Install
 
 ```
-daomai install tigr-minidb
+daomai install tigr_minidb
 ```
 
 ## Quick start
@@ -39,6 +39,6 @@ main()
 |---|---|---|
 | `minidb` | `connect`, `execute`, `query`, `close`, `get_last_error`, `set_last_error` | [Using the store](minidb/docs/usage.md) |
 
-Verified targets: Windows x64 and Linux x64. Dependency: `tigr-bytesutil`.
+Verified targets: Windows x64 and Linux x64. Dependency: `tigr_bytesutil`.
 
 Full index: [minidb/docs/README.md](minidb/docs/README.md). Licence: MIT or Apache-2.0.

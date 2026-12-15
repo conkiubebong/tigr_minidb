@@ -1,4 +1,4 @@
-# tigr-minidb documentation
+# tigr_minidb documentation
 
 | Page | Read it for |
 |---|---|
@@ -15,7 +15,7 @@ The verified targets listed in `update.json` are Windows x64 and Linux x64. Othe
 ## Install
 
 ```
-daomai install tigr-minidb
+daomai install tigr_minidb
 ```
 
-The import name is `minidb`. The package depends on `tigr-bytesutil`, which supplies the hex and UTF-8 conversion used to store fields.
+The import name is `minidb`. The package depends on `tigr_bytesutil`, which supplies the hex and UTF-8 conversion used to store fields.

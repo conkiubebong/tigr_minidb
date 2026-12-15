@@ -1,12 +1,12 @@
 # Module map
 
-Generated from the current .tg source tree for **tigr-minidb**.
+Generated from the current .tg source tree for **tigr_minidb**.
 
 - Distribution/import identifiers: `minidb`
 
 ## Capabilities
 
-Install with `daomai install tigr-minidb`. Imports: `minidb`. Dependencies: `tigr-bytesutil` (`hexcodec`, `strbytes`). Verified targets: Windows x64 and Linux x64. See the [documentation](docs/README.md).
+Install with `daomai install tigr_minidb`. Imports: `minidb`. Dependencies: `tigr_bytesutil` (`hexcodec`, `strbytes`). Verified targets: Windows x64 and Linux x64. See the [documentation](docs/README.md).
 
 | Task | Public API | Source owner |
 | --- | --- | --- |
